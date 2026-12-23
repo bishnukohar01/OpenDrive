@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My-Drive Home</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+</head>
+<body>
+    <h1 id="greet">Welcome to My Drive</h1>
+
+    <div class="upload"><!--Uploading form -->
+        <input type="file" id="file-input">
+        <button id="upload-btn">Upload</button><br>
+        <p id="status-file-upload"></p>
+    </div>
+    
+    <div class="files"><!--Dispaly Files-->
+        <h2 id="number"></h2>
+        <h2>Files stored</h2>
+        <ul id="file-list"></ul>
+    </div>
+
+
+    <script src="{{ url_for('static', path='js/script.js') }}"></script>
+</body>
+</html>
