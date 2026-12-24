@@ -25,7 +25,7 @@ async def read_root(request: Request):
     return templates.TemplateResponse(
         request=request, name="index.html")
 
-#serves Drive data
+#returns No of files
 @app.get("/count", response_class=PlainTextResponse)
 def number_of_files(path:str , reccur:int):
     return f"{engine.count_files(f".{path}",reccur)}"
@@ -43,7 +43,7 @@ def show_file(path:str):
     else:
         raise HTTPException(status_code=404, detail="File not found....")
 
-#recive file
+#recive and store file
 @app.post("/upload")
 def upload_file(file: UploadFile = File(...)):
     filename = Path(file.filename.replace("\\", "/")).name
@@ -59,6 +59,7 @@ def upload_file(file: UploadFile = File(...)):
 
     return {"filename": filename, "size": dest.stat().st_size}
 
+# create folder 
 @app.get("/create_folder", response_class=PlainTextResponse)
 def make_folder(path:str):
     result = engine.create_folder(path)
@@ -67,5 +68,32 @@ def make_folder(path:str):
     else:
         return RedirectResponse(url="/")
 
+#provide file info
+@app.get("/file_info", response_class=JSONResponse)
+def file_info(path:str):
+    '''(str FolderName) -> JSON files_info'''
+    result = engine.get_file_info(path)
+    if result == -1:
+        raise HTTPException(status_code=404, detail="This folder does not exist" )
+    else:
+        return result
+
+#!!!!!!!delete file!!!!!!!!!
+@app.get("/delete_file", response_class=PlainTextResponse)
+def del_file(path:str):
+    status = engine.delete_file(path)
+    if status == -1:
+        HTTPException(status_code=404, detail="File not foud")
+    else:
+        return RedirectResponse(url="/")
+
+#!!!!delete Folder!!!!!!
+@app.get("/delete_folder", response_class=PlainTextResponse)
+def del_folder(path:str):
+    status = engine.delete_folder(path)
+    if status == -1:
+        HTTPException(status_code=404, detail="Folder not foud")
+    else:
+        return f'''{path.split("//").pop()} DELETED SUCCESSFULLY!!!'''
 
 
