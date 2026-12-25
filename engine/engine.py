@@ -36,7 +36,7 @@ def get_file_names_recursive(path):
 
 def get_file_info(path:str):
     '''(str Path)-> dict {name:str,path:str,datemodified:str,size:str}'''
-    folder = STORAGE_DIR / path
+    folder = Path(path)
 
     if not folder.is_dir():
         return -1

@@ -19,6 +19,12 @@ BASE_DIR = Path(__file__).resolve().parent
 STORAGE_DIR = BASE_DIR / "storage"
 STORAGE_DIR.mkdir(exist_ok=True)
 
+def is_safe_path(target_path:str):
+    if "." in target_path or ".." in target_path:
+        raise HTTPException(status_code=404, detail="Path not found")
+    else:
+        return 0
+
 # serves home page
 @app.get("/", response_class=HTMLResponse)
 async def read_root(request: Request):
@@ -28,15 +34,26 @@ async def read_root(request: Request):
 #returns No of files
 @app.get("/count", response_class=PlainTextResponse)
 def number_of_files(path:str , reccur:int):
-    return f"{engine.count_files(f".{path}",reccur)}"
+    is_safe_path(path)
+    status = engine.count_files(f".{path}",reccur)
+    if status == -1:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    else:
+        return str(status)
 
 @app.get("/names", response_class=JSONResponse)
 def names_of_files(path:str):
-    return engine.get_file_names_recursive(f".{path}")
+    is_safe_path(path)
+    response = engine.get_file_names_recursive(f".{path}")
+    if response == -1:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    else:
+        return response
 
 #serves files for download
 @app.get("/read", response_class=FileResponse)
 def show_file(path:str):
+    is_safe_path(path)
     file_path = STORAGE_DIR / path
     if file_path.exists():
         return FileResponse(path=file_path, filename=file_path.name, media_type=file_path.suffix)
@@ -62,6 +79,7 @@ def upload_file(file: UploadFile = File(...)):
 # create folder 
 @app.get("/create_folder", response_class=PlainTextResponse)
 def make_folder(path:str):
+    is_safe_path(path)
     result = engine.create_folder(path)
     if result == 1:
         raise HTTPException(status_code=410 ,detail="Invalid Folder Name")
@@ -72,7 +90,8 @@ def make_folder(path:str):
 @app.get("/file_info", response_class=JSONResponse)
 def file_info(path:str):
     '''(str FolderName) -> JSON files_info'''
-    result = engine.get_file_info(path)
+    # is_safe_path(path)
+    result = engine.get_file_info(f".{path}")
     if result == -1:
         raise HTTPException(status_code=404, detail="This folder does not exist" )
     else:
@@ -81,6 +100,7 @@ def file_info(path:str):
 #!!!!!!!delete file!!!!!!!!!
 @app.get("/delete_file", response_class=PlainTextResponse)
 def del_file(path:str):
+    is_safe_path(path)
     status = engine.delete_file(path)
     if status == -1:
         HTTPException(status_code=404, detail="File not foud")
@@ -90,6 +110,7 @@ def del_file(path:str):
 #!!!!delete Folder!!!!!!
 @app.get("/delete_folder", response_class=PlainTextResponse)
 def del_folder(path:str):
+    is_safe_path(path)
     status = engine.delete_folder(path)
     if status == -1:
         HTTPException(status_code=404, detail="Folder not foud")
