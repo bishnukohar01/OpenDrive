@@ -20,7 +20,8 @@ STORAGE_DIR = BASE_DIR / "storage"
 STORAGE_DIR.mkdir(exist_ok=True)
 
 def is_safe_path(target_path:str):
-    if "." in target_path or ".." in target_path:
+    initial = target_path[0] + target_path[1]
+    if "." in initial or ".." in initial:
         raise HTTPException(status_code=404, detail="Path not found")
     else:
         return 0
@@ -90,7 +91,7 @@ def make_folder(path:str):
 @app.get("/file_info", response_class=JSONResponse)
 def file_info(path:str):
     '''(str FolderName) -> JSON files_info'''
-    # is_safe_path(path)
+    is_safe_path(path)
     result = engine.get_file_info(f".{path}")
     if result == -1:
         raise HTTPException(status_code=404, detail="This folder does not exist" )
@@ -118,3 +119,36 @@ def del_folder(path:str):
         return f'''{path.split("//").pop()} DELETED SUCCESSFULLY!!!'''
 
 
+# Copy file from src -> to dest
+@app.get("/copy_file",response_class=PlainTextResponse)
+def copy_file(src:str, dest:str):
+    if not src or not dest:
+        raise HTTPException(status_code=400, detail="destination or source missing")
+    is_safe_path(src)
+    is_safe_path(dest)
+    response = engine.copy_file(source=src.removeprefix('/'), destination=dest.removeprefix('/'))
+    if response == -1:
+        raise HTTPException(status_code=500, detail="Forbidden path access denied")
+    if response == -2:
+        raise HTTPException(status_code=404, detail="File not found")
+    if response == 0:
+        return 'Copying File success full'
+    else:
+        raise HTTPException(status_code=201, detail="Unknown error occured")
+
+# move file from src -> to dest
+@app.get("/move_file",response_class=PlainTextResponse)
+def move_file(src:str, dest:str):
+    if not src or not dest:
+        raise HTTPException(status_code=400, detail="destination or source missing")
+    is_safe_path(src)
+    is_safe_path(dest)
+    response = engine.move_file(source=src.removeprefix('/'), destination=dest.removeprefix('/'))
+    if response == -1:
+        raise HTTPException(status_code=500, detail="Forbidden path access denied")
+    if response == -2:
+        raise HTTPException(status_code=404, detail="File not found")
+    if response == 0:
+        return 'moving File success full'
+    else:
+        raise HTTPException(status_code=201, detail="Unknown error occured")

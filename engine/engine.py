@@ -3,7 +3,7 @@ from datetime import datetime
 import re
 import shutil
 
-STORAGE_DIR = Path("./storage")
+STORAGE_DIR = Path("./storage").resolve()
 
 RESERVED = {"CON", "PRN", "AUX", "NUL",
             *(f"COM{i}" for i in range(1, 10)),
@@ -12,7 +12,7 @@ RESERVED = {"CON", "PRN", "AUX", "NUL",
 
 
 def count_files(path:str, reccur=0):
-    '''(Path,reccur)->int Number of files'''
+    '''(str Path, int reccur)->int Number of files'''
     folder = Path(path)
 
     if not folder.is_dir():
@@ -22,8 +22,8 @@ def count_files(path:str, reccur=0):
     if reccur == 1:
         return sum(1 for f in folder.rglob("*") if f.is_file())
 
-def get_file_names_recursive(path):
-    '''(path)-> dict {index:File Name}'''
+def get_file_names_recursive(path:str):
+    '''(str path)-> dict {index:File Name}'''
     folder = Path(path)
 
     if not folder.is_dir():
@@ -85,7 +85,7 @@ def create_folder(path: str):
 def delete_file(path:str):
     '''(str Path FileName)->int Status_code'''
     file = STORAGE_DIR / path
-    if file.is_file():
+    if file.is_relative_to(STORAGE_DIR) and file.is_file():
         file.unlink()
         return 0
     else:
@@ -94,10 +94,41 @@ def delete_file(path:str):
 def delete_folder(folder:str):
     '''(str FolderName)->int status_code'''
     fldr = STORAGE_DIR / folder
-    if fldr.is_dir():
+    if fldr.is_relative_to(STORAGE_DIR) and fldr.is_dir():
         shutil.rmtree(fldr)
     else:
         return -1
+
+def copy_file(source, destination):
+    '''(str source FileName , str destination FolderName) -> -1|-2|0'''
+    src = Path(source).resolve()
+    dst = Path(destination).resolve()
+
+    if not src.is_relative_to(STORAGE_DIR) or not dst.is_relative_to(STORAGE_DIR):
+        return -1
+
+    if not src.is_file():
+        return -2
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+    return 0
+
+def move_file(source, destination):
+    src = Path(source).resolve()
+    dst = Path(destination).resolve()
+
+    if not src.is_relative_to(STORAGE_DIR) or not dst.is_relative_to(STORAGE_DIR):
+        return -1
+
+    if not src.is_file():
+        return -2
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(src), str(dst))
+
+    return 0
 
 
 #REMOVE BEFORE DEPLOYMENT
