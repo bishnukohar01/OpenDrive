@@ -1,27 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My-Drive Home</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Drive</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
 </head>
 <body>
-    <h1 id="greet">Welcome to OpenDrive</h1>
-
-    <div class="upload"><!--Uploading form -->
-        <input type="file" id="file-input">
-        <button id="upload-btn">Upload</button><br>
-        <p id="status-file-upload"></p>
+  <header>
+    <h1>My Drive</h1>
+    <input id="search" type="search" placeholder="Search all files" aria-label="Search all files">
+  </header>
+  <main id="drop">
+    <div class="bar">
+      <nav id="crumbs" aria-label="Current folder"></nav>
+      <div>
+        <button id="refresh">Refresh</button>
+        <button id="newFolder">New folder</button>
+        <button id="uploadBtn" class="primary">Upload files</button>
+        <input id="picker" type="file" multiple hidden>
+      </div>
     </div>
-    
-    <div class="files"><!--Dispaly Files-->
-        <h2 id="number"></h2>
-        <h2>Files stored</h2>
-        <ul id="file-list"></ul>
-    </div>
+    <p id="status" role="status"></p>
+    <ul id="list"></ul>
+  </main>
 
-
-    <script src="{{ url_for('static', path='js/script.js') }}"></script>
+  <dialog id="dialog">
+    <form method="dialog">
+      <h2 id="dlgTitle"></h2>
+      <label id="folderRow">Destination folder <select id="dlgFolder"></select></label>
+      <label>Name <input id="dlgName" required autocomplete="off"></label>
+      <div class="actions">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" id="dlgOk" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+  <script src="{{ url_for('static', path='js/script.js') }}"></script>
 </body>
 </html>

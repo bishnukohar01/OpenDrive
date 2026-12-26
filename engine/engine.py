@@ -58,6 +58,15 @@ def get_file_info(path:str):
 
     return files
 
+def get_folder_names(path:str):
+    '''(str Path)-> list of folder paths, relative to path'''
+    folder = Path(path)
+
+    if not folder.is_dir():
+        return -1
+
+    return [f.relative_to(folder).as_posix() for f in folder.rglob("*") if f.is_dir()]
+
 def is_valid_folder_name(name:str):
     '''(str FolderName)-> bool isValidFolderName'''
     if not name or len(name) > 255:

@@ -19,12 +19,16 @@ BASE_DIR = Path(__file__).resolve().parent
 STORAGE_DIR = BASE_DIR / "storage"
 STORAGE_DIR.mkdir(exist_ok=True)
 
-def is_safe_path(target_path:str):
-    initial = target_path[0] + target_path[1]
-    if "." in initial or ".." in initial:
-        raise HTTPException(status_code=404, detail="Path not found")
-    else:
-        return 0
+def safe_path(candidate: Path, allow_root: bool = False) -> str:
+    """Resolve ".." and symlinks, then require the result to be inside storage."""
+    try:
+        resolved = candidate.resolve()
+    except (OSError, ValueError, RuntimeError):
+        raise HTTPException(status_code=403, detail="Forbidden path")
+    root = STORAGE_DIR.resolve()
+    if not resolved.is_relative_to(root) or (resolved == root and not allow_root):
+        raise HTTPException(status_code=403, detail="Forbidden path")
+    return str(resolved)
 
 # serves home page
 @app.get("/", response_class=HTMLResponse)
@@ -35,8 +39,7 @@ async def read_root(request: Request):
 #returns No of files
 @app.get("/count", response_class=PlainTextResponse)
 def number_of_files(path:str , reccur:int):
-    is_safe_path(path)
-    status = engine.count_files(f".{path}",reccur)
+    status = engine.count_files(safe_path(Path(f".{path}"), allow_root=True), reccur)
     if status == -1:
         raise HTTPException(status_code=404, detail="Folder not found")
     else:
@@ -44,8 +47,8 @@ def number_of_files(path:str , reccur:int):
 
 @app.get("/names", response_class=JSONResponse)
 def names_of_files(path:str):
-    is_safe_path(path)
-    response = engine.get_file_names_recursive(f".{path}")
+    safe_path(Path(f".{path}"), allow_root=True)  # check only
+    response = engine.get_file_names_recursive(f".{path}")  # keeps returned paths relative
     if response == -1:
         raise HTTPException(status_code=404, detail="Folder not found")
     else:
@@ -54,9 +57,8 @@ def names_of_files(path:str):
 #serves files for download
 @app.get("/read", response_class=FileResponse)
 def show_file(path:str):
-    is_safe_path(path)
-    file_path = STORAGE_DIR / path
-    if file_path.exists():
+    file_path = Path(safe_path(STORAGE_DIR / path))
+    if file_path.is_file():
         return FileResponse(path=file_path, filename=file_path.name, media_type=file_path.suffix)
     else:
         raise HTTPException(status_code=404, detail="File not found....")
@@ -80,7 +82,7 @@ def upload_file(file: UploadFile = File(...)):
 # create folder 
 @app.get("/create_folder", response_class=PlainTextResponse)
 def make_folder(path:str):
-    is_safe_path(path)
+    safe_path(STORAGE_DIR / path)
     result = engine.create_folder(path)
     if result == 1:
         raise HTTPException(status_code=410 ,detail="Invalid Folder Name")
@@ -91,30 +93,37 @@ def make_folder(path:str):
 @app.get("/file_info", response_class=JSONResponse)
 def file_info(path:str):
     '''(str FolderName) -> JSON files_info'''
-    is_safe_path(path)
-    result = engine.get_file_info(f".{path}")
+    safe_path(Path(f".{path}"), allow_root=True)  # check only
+    result = engine.get_file_info(f".{path}")  # keeps returned paths relative
     if result == -1:
         raise HTTPException(status_code=404, detail="This folder does not exist" )
     else:
         return result
 
+#provide folder names, including empty folders
+@app.get("/folders", response_class=JSONResponse)
+def folder_names(path:str):
+    safe_path(Path(f".{path}"), allow_root=True)
+    result = engine.get_folder_names(f".{path}")
+    if result == -1:
+        raise HTTPException(status_code=404, detail="This folder does not exist")
+    return result
+
 #!!!!!!!delete file!!!!!!!!!
 @app.get("/delete_file", response_class=PlainTextResponse)
 def del_file(path:str):
-    is_safe_path(path)
-    status = engine.delete_file(path)
+    status = engine.delete_file(safe_path(STORAGE_DIR / path))
     if status == -1:
-        HTTPException(status_code=404, detail="File not foud")
+        raise HTTPException(status_code=404, detail="File not found")
     else:
         return RedirectResponse(url="/")
 
 #!!!!delete Folder!!!!!!
 @app.get("/delete_folder", response_class=PlainTextResponse)
 def del_folder(path:str):
-    is_safe_path(path)
-    status = engine.delete_folder(path)
+    status = engine.delete_folder(safe_path(STORAGE_DIR / path))
     if status == -1:
-        HTTPException(status_code=404, detail="Folder not foud")
+        raise HTTPException(status_code=404, detail="Folder not found")
     else:
         return f'''{path.split("//").pop()} DELETED SUCCESSFULLY!!!'''
 
@@ -124,9 +133,9 @@ def del_folder(path:str):
 def copy_file(src:str, dest:str):
     if not src or not dest:
         raise HTTPException(status_code=400, detail="destination or source missing")
-    is_safe_path(src)
-    is_safe_path(dest)
-    response = engine.copy_file(source=src.removeprefix('/'), destination=dest.removeprefix('/'))
+    src = safe_path(Path(src.removeprefix('/')))
+    dest = safe_path(Path(dest.removeprefix('/')))
+    response = engine.copy_file(source=src, destination=dest)
     if response == -1:
         raise HTTPException(status_code=500, detail="Forbidden path access denied")
     if response == -2:
@@ -141,9 +150,9 @@ def copy_file(src:str, dest:str):
 def move_file(src:str, dest:str):
     if not src or not dest:
         raise HTTPException(status_code=400, detail="destination or source missing")
-    is_safe_path(src)
-    is_safe_path(dest)
-    response = engine.move_file(source=src.removeprefix('/'), destination=dest.removeprefix('/'))
+    src = safe_path(Path(src.removeprefix('/')))
+    dest = safe_path(Path(dest.removeprefix('/')))
+    response = engine.move_file(source=src, destination=dest)
     if response == -1:
         raise HTTPException(status_code=500, detail="Forbidden path access denied")
     if response == -2:

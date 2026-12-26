@@ -1,13 +1,29 @@
-*{
-    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
-}
-
-#greet{
-    text-align: center;
-}
-
-/*grid centering */
-.upload {
-  display: grid;
-  place-items: center;
-}   
+:root { color-scheme: light dark; --bg:#e9eef2; --sheet:#fff; --ink:#17242f; --muted:#5d6d7a; --line:#d5dde3; --accent:#1d5fa7; --folder:#e4a72f; }
+@media (prefers-color-scheme: dark) { :root { --bg:#131b22; --sheet:#1c2731; --ink:#e6edf2; --muted:#9aabb8; --line:#31404d; --accent:#78b4f0; } }
+* { box-sizing: border-box; }
+body { margin:0 auto; max-width:960px; padding:24px 16px; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header, .bar, .actions, li { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+header, .bar { justify-content:space-between; }
+h1 { font-size:1.6rem; margin:0; }
+h2 { font-size:1.1rem; margin:0; }
+input, select, button { font:inherit; color:inherit; background:var(--sheet); border:1px solid var(--line); border-radius:6px; padding:6px 12px; }
+button { cursor:pointer; }
+button:hover { border-color:var(--accent); }
+.primary { background:var(--accent); border-color:var(--accent); color:var(--sheet); }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+main { margin-top:20px; background:var(--sheet); border-top:4px solid var(--folder); border-radius:0 0 10px 10px; padding:12px 16px; min-height:320px; }
+main.over { outline:3px dashed var(--accent); }
+.link { border:0; background:none; padding:2px 4px; color:var(--accent); }
+#status { min-height:1.5em; margin:8px 0; color:var(--muted); }
+ul { list-style:none; margin:0; padding:0; }
+li { border-top:1px solid var(--line); padding:8px 0; }
+.name { flex:1 1 220px; min-width:0; overflow-wrap:anywhere; text-align:left; }
+button.name { border:0; background:none; font-weight:600; }
+.folder::before { content:""; display:inline-block; width:18px; height:13px; margin-right:10px; background:var(--folder); border-radius:2px; clip-path:polygon(0 0,40% 0,52% 22%,100% 22%,100% 100%,0 100%); }
+.file { padding-left:40px; }
+.meta { color:var(--muted); font-size:.85rem; }
+.actions button { font-size:.85rem; padding:3px 9px; }
+dialog { width:min(400px, 92vw); border:1px solid var(--line); border-radius:10px; background:var(--sheet); color:var(--ink); }
+dialog form { display:grid; gap:14px; }
+label { display:grid; gap:4px; }
+.actions { justify-content:flex-end; }
