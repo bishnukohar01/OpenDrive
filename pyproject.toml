@@ -1,5 +1,5 @@
 [project]
-name = "python-nas"
+name = "OpenDrive"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -10,8 +10,6 @@ dependencies = [
     "python-multipart>=0.0.37",
 ]
 
-[project.scripts]
-python-nas = "python_nas:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
