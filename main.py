@@ -37,7 +37,7 @@ async def read_root(request: Request):
         request=request, name="index.html")
 
 #returns No of files
-@app.get("/count", response_class=PlainTextResponse)
+@app.get("/api/count", response_class=PlainTextResponse)
 def number_of_files(path:str , reccur:int):
     status = engine.count_files(safe_path(Path(f".{path}"), allow_root=True), reccur)
     if status == -1:
@@ -45,7 +45,7 @@ def number_of_files(path:str , reccur:int):
     else:
         return str(status)
 
-@app.get("/names", response_class=JSONResponse)
+@app.get("/api/names", response_class=JSONResponse)
 def names_of_files(path:str):
     safe_path(Path(f".{path}"), allow_root=True)  # check only
     response = engine.get_file_names_recursive(f".{path}")  # keeps returned paths relative
@@ -55,7 +55,7 @@ def names_of_files(path:str):
         return response
 
 #serves files for download
-@app.get("/read", response_class=FileResponse)
+@app.get("/api/read", response_class=FileResponse)
 def show_file(path:str):
     file_path = Path(safe_path(STORAGE_DIR / path))
     if file_path.is_file():
@@ -64,7 +64,7 @@ def show_file(path:str):
         raise HTTPException(status_code=404, detail="File not found....")
 
 #recive and store file
-@app.post("/upload")
+@app.post("/api/upload")
 def upload_file(file: UploadFile = File(...)):
     filename = Path(file.filename.replace("\\", "/")).name
     if not filename:
@@ -80,17 +80,17 @@ def upload_file(file: UploadFile = File(...)):
     return {"filename": filename, "size": dest.stat().st_size}
 
 # create folder 
-@app.get("/create_folder", response_class=PlainTextResponse)
+@app.post("/api/create_folder", response_class=PlainTextResponse)
 def make_folder(path:str):
     safe_path(STORAGE_DIR / path)
     result = engine.create_folder(path)
     if result == 1:
         raise HTTPException(status_code=410 ,detail="Invalid Folder Name")
     else:
-        return RedirectResponse(url="/")
+        return "Folder created successfully"
 
 #provide file info
-@app.get("/file_info", response_class=JSONResponse)
+@app.get("/api/file_info", response_class=JSONResponse)
 def file_info(path:str):
     '''(str FolderName) -> JSON files_info'''
     safe_path(Path(f".{path}"), allow_root=True)  # check only
@@ -101,7 +101,7 @@ def file_info(path:str):
         return result
 
 #provide folder names, including empty folders
-@app.get("/folders", response_class=JSONResponse)
+@app.get("/api/folders", response_class=JSONResponse)
 def folder_names(path:str):
     safe_path(Path(f".{path}"), allow_root=True)
     result = engine.get_folder_names(f".{path}")
@@ -110,26 +110,26 @@ def folder_names(path:str):
     return result
 
 #!!!!!!!delete file!!!!!!!!!
-@app.get("/delete_file", response_class=PlainTextResponse)
+@app.delete("/api/delete_file", response_class=PlainTextResponse)
 def del_file(path:str):
     status = engine.delete_file(safe_path(STORAGE_DIR / path))
     if status == -1:
         raise HTTPException(status_code=404, detail="File not found")
     else:
-        return RedirectResponse(url="/")
+        return "File deleted successfully"
 
 #!!!!delete Folder!!!!!!
-@app.get("/delete_folder", response_class=PlainTextResponse)
+@app.delete("/api/delete_folder", response_class=PlainTextResponse)
 def del_folder(path:str):
     status = engine.delete_folder(safe_path(STORAGE_DIR / path))
     if status == -1:
         raise HTTPException(status_code=404, detail="Folder not found")
     else:
-        return f'''{path.split("//").pop()} DELETED SUCCESSFULLY!!!'''
+        return f"{Path(path).name} DELETED SUCCESSFULLY!!!"
 
 
 # Copy file from src -> to dest
-@app.get("/copy_file",response_class=PlainTextResponse)
+@app.post("/api/copy_file",response_class=PlainTextResponse)
 def copy_file(src:str, dest:str):
     if not src or not dest:
         raise HTTPException(status_code=400, detail="destination or source missing")
@@ -146,7 +146,7 @@ def copy_file(src:str, dest:str):
         raise HTTPException(status_code=201, detail="Unknown error occured")
 
 # move file from src -> to dest
-@app.get("/move_file",response_class=PlainTextResponse)
+@app.post("/api/move_file",response_class=PlainTextResponse)
 def move_file(src:str, dest:str):
     if not src or not dest:
         raise HTTPException(status_code=400, detail="destination or source missing")
