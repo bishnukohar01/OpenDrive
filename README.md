@@ -110,13 +110,15 @@ The UI uses `storage/` as its root and displays folders and files in the current
 
 - **Upload files:** select files, or drag and drop files onto the main panel.
 - **New folder:** creates a folder beneath the current folder.
-- **Search:** searches all files recursively by filename.
-- **Download:** downloads a file through `/read`.
-- **Copy / Move or rename:** uses a destination-folder dialog.
+- **Search:** searches the recursively loaded file list by filename.
+- **Download:** downloads a file through `/api/read`.
+- **Copy / Move or rename:** uses a destination-folder and name dialog.
 - **Delete:** asks for confirmation before deleting.
 - **Refresh:** reloads the current storage view.
 
-The upload endpoint only writes to the storage root, so the UI temporarily uploads nested files to a generated top-level name and then moves them to the requested folder.
+The upload endpoint only writes to the storage root, so the UI uploads nested files
+under a generated top-level temporary name and then moves them to the requested
+folder. The temporary file is removed if the move fails.
 
 ## Storage
 
@@ -132,26 +134,28 @@ The engine resolves paths under `storage/` and rejects paths outside it. It also
 
 ## HTTP API
 
-All paths are query parameters. The browser UI uses paths relative to `storage/`, while copy/move requests use paths that include `storage`.
+All paths are query parameters. The browser UI uses paths relative to `storage/`
+for reads, deletes, uploads, and folder creation. Copy/move requests use paths
+that include `storage`.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/` | Render the browser UI |
-| `GET` | `/count?path=/storage&reccur=0` | Count direct files (`0`) or recursive files (`1`) |
-| `GET` | `/names?path=/storage` | Return recursive file paths as an indexed JSON object |
-| `GET` | `/read?path=file.txt` | Download a file from `storage/` |
-| `POST` | `/upload` | Upload a multipart file to the storage root |
-| `GET` | `/create_folder?path=folder` | Create a folder, including missing parents |
-| `GET` | `/file_info?path=/storage` | Return recursive file metadata |
-| `GET` | `/folders?path=/storage` | Return recursive folder paths relative to the requested folder |
-| `GET` | `/delete_file?path=file.txt` | Delete a file |
-| `GET` | `/delete_folder?path=folder` | Recursively delete a folder |
-| `GET` | `/copy_file?src=/storage/a.txt&dest=/storage/folder/a.txt` | Copy a file |
-| `GET` | `/move_file?src=/storage/a.txt&dest=/storage/folder/a.txt` | Move or rename a file |
+| `GET` | `/api/count?path=/storage&reccur=0` | Count direct files (`0`) or recursive files (`1`) |
+| `GET` | `/api/names?path=/storage` | Return recursive file paths as an indexed JSON object |
+| `GET` | `/api/read?path=file.txt` | Download a file from `storage/` |
+| `POST` | `/api/upload` | Upload a multipart file to the storage root |
+| `POST` | `/api/create_folder?path=folder` | Create a folder, including missing parents |
+| `GET` | `/api/file_info?path=/storage` | Return recursive file metadata |
+| `GET` | `/api/folders?path=/storage` | Return recursive folder paths relative to the requested folder |
+| `DELETE` | `/api/delete_file?path=file.txt` | Delete a file |
+| `DELETE` | `/api/delete_folder?path=folder` | Recursively delete a folder |
+| `POST` | `/api/copy_file?src=/storage/a.txt&dest=/storage/folder/a.txt` | Copy a file |
+| `POST` | `/api/move_file?src=/storage/a.txt&dest=/storage/folder/a.txt` | Move or rename a file |
 
 ### Response Examples
 
-`GET /file_info?path=/storage` returns an array:
+`GET /api/file_info?path=/storage` returns an array:
 
 ```json
 [
@@ -164,13 +168,13 @@ All paths are query parameters. The browser UI uses paths relative to `storage/`
 ]
 ```
 
-`GET /folders?path=/storage` returns paths relative to the requested folder:
+`GET /api/folders?path=/storage` returns paths relative to the requested folder:
 
 ```json
 ["documents", "documents/archive"]
 ```
 
-`POST /upload` expects a multipart field named `file` and returns:
+`POST /api/upload` expects a multipart field named `file` and returns:
 
 ```json
 {
@@ -191,18 +195,19 @@ Folder creation validates each path component:
 - Names cannot end with a space or period.
 - Reserved Windows names such as `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, and `LPT1`–`LPT9` are rejected.
 
-The browser UI applies additional name checks and has a compatibility workaround for paths whose first two characters contain a period.
+The browser UI applies basic forbidden-character and trailing-name checks before
+creating folders or relocating files.
 
 ## Current Limitations
 
 - There is no authentication, authorization, account system, or per-user storage.
 - The server is not hardened for public internet exposure.
 - Uploads have no configured maximum size.
-- `/delete_file`, `/delete_folder`, `/create_folder`, `/copy_file`, and `/move_file` use `GET`; destructive operations should not be invoked by crawlers or untrusted clients.
-- `/delete_folder` recursively removes everything inside the target folder.
-- `/upload` writes only to the storage root.
+- `/api/delete_file` and `/api/delete_folder` use `DELETE`; destructive operations should not be invoked by crawlers or untrusted clients.
+- `/api/delete_folder` recursively removes everything inside the target folder.
+- `/api/upload` writes only to the storage root.
 - Copy and move operations are file-only; they do not copy or move folders.
-- The API uses path conventions that differ between endpoints. Use the browser UI or `/docs` to confirm the required format.
+- The API uses path conventions that differ between endpoints. Use the browser UI or `/docs` to confirm the required format. Copy/move callers must include `storage` in their source and destination paths, while deletes and reads use storage-relative paths.
 - `sftp_server.py` and `src/OpenDrive/__init__.py` are placeholders and are not integrated with the web application.
 
 ## Development Notes
